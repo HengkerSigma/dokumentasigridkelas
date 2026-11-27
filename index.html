@@ -173,6 +173,7 @@
       <div class="toolbar">
         <input id="imageSearch" type="search" placeholder="Cari screenshot berdasarkan judul…">
         <span class="section-desc">Klik gambar untuk memperbesar.</span>
+        <span id="uploadStatus" class="section-desc" role="status" aria-live="polite"></span>
       </div>
       <div class="grid" id="imageGrid">
         <div class="card image-card" data-title="Contoh tampilan mata kuliah selain kalkulus">
@@ -278,17 +279,61 @@
     return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  $("imageInput").addEventListener("change", event => {
-    [...event.target.files].forEach(file => {
-      if (!file.type.startsWith("image/")) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.images.push({ title: file.name.replace(/\.[^.]+$/, ""), filename: file.name, src: reader.result });
-        renderImages();
-      };
-      reader.readAsDataURL(file);
-    });
+  const CLOUDINARY_CLOUD_NAME = "ws1ulztn";
+  const CLOUDINARY_UPLOAD_PRESET = "mentari_documentation";
+  const IMAGE_STORAGE_KEY = "gk-mentari-doc-images";
+
+  function loadSavedImages() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(IMAGE_STORAGE_KEY) || "[]");
+      state.images = Array.isArray(saved) ? saved : [];
+    } catch { state.images = []; }
+  }
+  function saveImages() {
+    try { localStorage.setItem(IMAGE_STORAGE_KEY, JSON.stringify(state.images)); }
+    catch { alert("Daftar gambar tidak dapat disimpan di browser. Salin URL gambar sebagai cadangan."); }
+  }
+
+  $("imageInput").addEventListener("change", async event => {
+    const files = [...event.target.files];
     event.target.value = "";
+    for (const file of files) {
+      if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+        alert(file.name + ": gunakan JPG, PNG, atau WebP.");
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        alert(file.name + ": ukuran maksimal 10 MB.");
+        continue;
+      }
+      const status = $("uploadStatus");
+      status.textContent = "Mengunggah " + file.name + "…";
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+        form.append("folder", "mentari-documentation");
+        const response = await fetch(
+          "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload",
+          { method: "POST", body: form }
+        );
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error?.message || "Upload gagal.");
+        state.images.push({
+          title: file.name.replace(/\.[^.]+$/, ""),
+          filename: file.name,
+          src: result.secure_url,
+          publicId: result.public_id
+        });
+        saveImages();
+        renderImages();
+        status.textContent = "Berhasil mengunggah " + file.name;
+      } catch (error) {
+        status.textContent = "Gagal mengunggah " + file.name;
+        alert("Upload gagal: " + error.message);
+      }
+    }
+    if (!files.length) $("uploadStatus").textContent = "";
   });
 
   function renderImages() {
@@ -298,14 +343,24 @@
       const card = document.createElement("article");
       card.className = "card image-card";
       card.dataset.title = item.title.toLowerCase();
-      card.innerHTML = `<div class="image-frame"><img src="${item.src}" alt="${escapeHtml(item.title)}" loading="lazy"></div>
-        <div class="image-meta"><small>${escapeHtml(item.filename)}</small><button type="button">Hapus</button></div>
-        <label style="margin:10px 3px 4px">Judul screenshot</label><input class="field" value="${escapeHtml(item.title)}">`;
+      card.innerHTML = `<div class="image-frame"><img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.title)}" loading="lazy"></div>
+        <div class="image-meta"><small>${escapeHtml(item.filename)}</small><button type="button" class="delete-image">Hapus dari galeri</button></div>
+        <label style="margin:10px 3px 4px">Judul screenshot</label><input class="field title-input" value="${escapeHtml(item.title)}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" class="btn copy-image-url">Salin URL gambar</button><a class="btn" href="${escapeHtml(item.src)}" target="_blank" rel="noopener">Buka gambar</a></div>`;
       card.querySelector("img").addEventListener("click", () => {
         $("modalImage").src = item.src; $("imageModal").classList.add("open");
       });
-      card.querySelector("button").addEventListener("click", () => { state.images.splice(index,1); renderImages(); });
-      card.querySelector("input").addEventListener("change", e => { item.title = e.target.value; card.dataset.title = item.title.toLowerCase(); });
+      card.querySelector(".delete-image").addEventListener("click", () => {
+        if (!confirm("Hapus gambar ini dari galeri browser? File Cloudinary tidak ikut terhapus.")) return;
+        state.images.splice(index,1); saveImages(); renderImages();
+      });
+      card.querySelector(".title-input").addEventListener("change", e => {
+        item.title = e.target.value; card.dataset.title = item.title.toLowerCase(); saveImages();
+      });
+      card.querySelector(".copy-image-url").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(item.src); alert("URL gambar berhasil disalin."); }
+        catch { prompt("Salin URL gambar ini:", item.src); }
+      });
       grid.appendChild(card);
     });
     refreshStats();
@@ -368,6 +423,8 @@
     const next = prompt("Masukkan judul screenshot:", card.dataset.title || "");
     if (next !== null) { card.dataset.title = next.toLowerCase(); button.closest(".image-meta").querySelector("small").textContent = next; }
   }
+  loadSavedImages();
+  renderImages();
   try { $("analysisNotes").value = localStorage.getItem("gk-mentari-doc-notes") || ""; } catch {}
 </script>
 </body>
