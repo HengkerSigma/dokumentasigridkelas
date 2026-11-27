@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dokumentasi visual dan teknis integrasi Mentari untuk Grid Kelas.">
+  <title>Mentari Documentation | Grid Kelas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --panel: #11151d;
+      --panel-2: #171d28;
+      --line: #273142;
+      --text: #edf2fa;
+      --muted: #98a5b8;
+      --accent: #e63946;
+      --accent-soft: rgba(230,57,70,.14);
+      --green: #36c98f;
+      --yellow: #f2bd55;
+      --blue: #70a7ff;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: radial-gradient(ellipse at top right, #192131 0, var(--bg) 48%);
+      color: var(--text); font: 15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    button, input, textarea, select { font: inherit; }
+    a { color: #9fc2ff; }
+    .shell { display: grid; grid-template-columns: 250px minmax(0,1fr); min-height: 100vh; }
+    aside {
+      position: sticky; top: 0; height: 100vh; overflow: auto; padding: 26px 18px;
+      border-right: 1px solid var(--line); background: rgba(9,11,16,.82); backdrop-filter: blur(14px);
+    }
+    .brand { display:flex; align-items:center; gap:12px; margin: 0 8px 28px; }
+    .mark { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:var(--accent); font-weight:900; }
+    .brand strong { display:block; letter-spacing:.02em; }
+    .brand small { color:var(--muted); font-size:11px; letter-spacing:.12em; }
+    .nav-label { margin:22px 10px 8px; color:#68768b; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    nav a { display:flex; gap:10px; align-items:center; padding:10px 12px; margin:3px 0; border-radius:10px; color:#aeb9c9; text-decoration:none; font-size:13px; }
+    nav a:hover, nav a.active { background:var(--panel-2); color:white; }
+    nav a.active { box-shadow:inset 2px 0 var(--accent); }
+    main { width:100%; max-width:1200px; margin:0 auto; padding:42px clamp(20px,5vw,64px) 80px; }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; }
+    .status { display:inline-flex; align-items:center; gap:7px; border:1px solid #285943; color:#8de0b8; background:rgba(54,201,143,.08); padding:5px 10px; border-radius:99px; font-size:11px; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--green); }
+    h1 { margin:28px 0 8px; font-size:clamp(34px,5vw,56px); line-height:1.05; letter-spacing:-.045em; }
+    h1 span { color:var(--accent); }
+    .lead { max-width:720px; margin:0; color:var(--muted); font-size:16px; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0 34px; }
+    .btn { border:1px solid var(--line); background:var(--panel-2); color:var(--text); padding:9px 14px; border-radius:10px; cursor:pointer; text-decoration:none; font-size:13px; }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:white; font-weight:700; }
+    .btn:hover { filter:brightness(1.12); }
+    .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:24px 0 52px; }
+    .stat, .card { border:1px solid var(--line); background:linear-gradient(145deg,rgba(23,29,40,.94),rgba(15,19,27,.94)); border-radius:var(--radius); }
+    .stat { padding:17px 19px; }
+    .stat b { display:block; font-size:25px; letter-spacing:-.04em; }
+    .stat span { color:var(--muted); font-size:12px; }
+    section { scroll-margin-top:24px; margin:0 0 54px; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .eyebrow { color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+    h2 { margin:4px 0 0; font-size:25px; letter-spacing:-.03em; }
+    .section-desc { color:var(--muted); font-size:13px; margin:5px 0 0; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .card { padding:18px; min-width:0; }
+    .card h3 { margin:0 0 5px; font-size:15px; }
+    .card p { margin:0; color:var(--muted); font-size:13px; }
+    .tag { display:inline-block; padding:3px 8px; border-radius:99px; background:var(--accent-soft); color:#ff9aa2; font-size:10px; font-weight:700; margin-bottom:10px; }
+    .image-card { padding:12px; }
+    .image-frame {
+      display:grid; place-items:center; min-height:180px; overflow:hidden; border:1px dashed #3a465a;
+      border-radius:12px; background:#0b0f16; color:#718096; text-align:center; cursor:pointer;
+    }
+    .image-frame img { display:block; max-width:100%; max-height:520px; object-fit:contain; }
+    .image-placeholder { padding:28px; }
+    .image-placeholder strong { display:block; color:#cbd5e1; margin-bottom:5px; }
+    .image-meta { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:11px 3px 1px; }
+    .image-meta small { color:var(--muted); }
+    .image-meta button { border:0; color:#ff9aa2; background:transparent; cursor:pointer; font-size:12px; }
+    .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; }
+    .toolbar input, .field, textarea, select {
+      width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+      background:#0c1119; color:var(--text); outline:none;
+    }
+    .toolbar input { max-width:300px; }
+    .field:focus, textarea:focus, select:focus, .toolbar input:focus { border-color:#657fa8; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    label { display:block; color:#aeb9c9; font-size:12px; margin-bottom:6px; }
+    textarea { min-height:150px; resize:vertical; font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; padding:15px; background:#080c12; border:1px solid var(--line); border-radius:12px; color:#c8d5e7; font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+    .endpoint { display:grid; grid-template-columns:auto 1fr; gap:12px; align-items:start; }
+    .method { padding:4px 8px; border-radius:6px; background:rgba(54,201,143,.12); color:#80e0b5; font-size:10px; font-weight:900; }
+    .method.post { background:rgba(112,167,255,.13); color:#9fc2ff; }
+    .method.put { background:rgba(242,189,85,.13); color:#f2cb7f; }
+    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:12px; }
+    table { width:100%; border-collapse:collapse; min-width:520px; font-size:13px; }
+    th,td { padding:11px 13px; text-align:left; border-bottom:1px solid var(--line); }
+    th { color:#aeb9c9; background:#151b26; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+    td { color:#d5deea; }
+    tr:last-child td { border-bottom:0; }
+    .state { display:inline-block; padding:3px 8px; border-radius:99px; font-size:10px; font-weight:700; }
+    .state.ok { background:rgba(54,201,143,.12); color:#80e0b5; }
+    .state.wait { background:rgba(242,189,85,.12); color:#f2cb7f; }
+    .state.unknown { background:rgba(152,165,184,.13); color:#b8c2d1; }
+    .note { border-left:3px solid var(--accent); padding:12px 15px; background:var(--accent-soft); border-radius:0 10px 10px 0; color:#e5c5c8; font-size:13px; }
+    footer { padding-top:22px; border-top:1px solid var(--line); color:#738096; font-size:11px; }
+    .modal { display:none; position:fixed; inset:0; z-index:5; background:rgba(0,0,0,.88); padding:24px; place-items:center; cursor:zoom-out; }
+    .modal.open { display:grid; }
+    .modal img { max-width:96vw; max-height:92vh; object-fit:contain; }
+    @media (max-width:850px) {
+      .shell { grid-template-columns:1fr; }
+      aside { position:relative; height:auto; padding:14px 16px; border-right:0; border-bottom:1px solid var(--line); }
+      .brand { margin:0 4px 12px; }
+      nav { display:flex; overflow:auto; gap:5px; }
+      .nav-label { display:none; }
+      nav a { white-space:nowrap; }
+      main { padding-top:28px; }
+    }
+    @media (max-width:600px) {
+      .stats, .grid, .form-grid { grid-template-columns:1fr; }
+      .section-head { align-items:start; flex-direction:column; }
+      .topline { align-items:flex-start; flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <div class="mark">F</div>
+      <div><strong>GRID KELAS</strong><small>MENTARI DOCUMENTATION</small></div>
+    </div>
+    <div class="nav-label">Dokumentasi</div>
+    <nav>
+      <a class="active" href="#overview">⌂ Ringkasan</a>
+      <a href="#screenshots">▧ Screenshot</a>
+      <a href="#endpoints">⌘ Endpoint API</a>
+      <a href="#responses">{} Response JSON</a>
+      <a href="#behavior">◉ Status & Perilaku</a>
+      <a href="#notes">✎ Catatan</a>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="topline">
+      <span>GRID KELAS / INTEGRASI MENTARI / DOKUMENTASI</span>
+      <span class="status"><i class="dot"></i> Dokumentasi lokal</span>
+    </div>
+
+    <section id="overview">
+      <div class="eyebrow">Project reference · 20261</div>
+      <h1>Mentari <span>Documentation.</span></h1>
+      <p class="lead">Pusat dokumentasi visual dan teknis untuk analisis integrasi Mentari UNPAM ke Grid Kelas. Tambahkan screenshot, endpoint, response API, dan perilaku antarmuka di halaman ini.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#screenshots">Lihat dokumentasi</a>
+        <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
+        <button class="btn" onclick="downloadData()">Ekspor data JSON</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="countImages">0</b><span>Screenshot ditambahkan</span></div>
+        <div class="stat"><b id="countEndpoints">0</b><span>Endpoint terdokumentasi</span></div>
+        <div class="stat"><b>20261</b><span>Semester dokumentasi</span></div>
+      </div>
+      <div class="note">Petunjuk: halaman ini bisa dibuka langsung di browser. Untuk GitHub Pages, unggah file ini sebagai <code>index.html</code>. Screenshot yang dipilih akan ditampilkan di browser; agar ikut tersedia bagi pengunjung GitHub Pages, simpan file gambar di repository dan gunakan URL/path gambar tersebut.</div>
+    </section>
+
+    <section id="screenshots">
+      <div class="section-head">
+        <div><div class="eyebrow">01 / Visual reference</div><h2>Screenshot antarmuka</h2><p class="section-desc">Tambahkan screenshot halaman Mentari atau Grid Kelas untuk dibandingkan.</p></div>
+        <label class="btn primary" style="margin:0;cursor:pointer">＋ Tambah gambar<input id="imageInput" type="file" accept="image/*" multiple hidden></label>
+      </div>
+      <div class="toolbar">
+        <input id="imageSearch" type="search" placeholder="Cari screenshot berdasarkan judul…">
+        <span class="section-desc">Klik gambar untuk memperbesar.</span>
+      </div>
+      <div class="grid" id="imageGrid">
+        <div class="card image-card" data-title="Contoh tampilan mata kuliah selain kalkulus">
+          <div class="image-frame" onclick="this.querySelector('input')?.click()">
+            <div class="image-placeholder"><strong>Screenshot 01</strong>Contoh tampilan mata kuliah selain Kalkulus<br><small>Ganti dengan screenshot yang sesuai</small></div>
+          </div>
+          <div class="image-meta"><small>UI · Mata kuliah reguler</small><button onclick="editImageTitle(this)">Ubah judul</button></div>
+        </div>
+        <div class="card image-card" data-title="Contoh tampilan kalkulus dengan tabel mahasiswa">
+          <div class="image-frame"><div class="image-placeholder"><strong>Screenshot 02</strong>Tampilan Kalkulus dengan tabel status mahasiswa<br><small>Ganti dengan screenshot yang sesuai</small></div></div>
+          <div class="image-meta"><small>UI · Kalkulus</small><button onclick="editImageTitle(this)">Ubah judul</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="endpoints">
+      <div class="section-head">
+        <div><div class="eyebrow">02 / Network reference</div><h2>Endpoint API</h2><p class="section-desc">Catat URL, method, fungsi, dan kondisi saat endpoint dipanggil.</p></div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div><label for="epMethod">Method</label><select id="epMethod"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+          <div><label for="epName">Nama / fungsi endpoint</label><input class="field" id="epName" placeholder="Contoh: Daftar peserta kuis"></div>
+          <div style="grid-column:1/-1"><label for="epUrl">Request URL</label><input class="field" id="epUrl" placeholder="https://mentari.unpam.ac.id/api/..."></div>
+          <div style="grid-column:1/-1"><label for="epNotes">Catatan pemanggilan</label><textarea id="epNotes" placeholder="Halaman pemicu, parameter, header penting, dan informasi lain…"></textarea></div>
+        </div>
+        <div style="margin-top:12px"><button class="btn primary" onclick="addEndpoint()">＋ Simpan endpoint</button></div>
+      </div>
+      <div id="endpointList" class="grid" style="margin-top:14px"></div>
+    </section>
+
+    <section id="responses">
+      <div class="section-head">
+        <div><div class="eyebrow">03 / Payload reference</div><h2>Response JSON</h2><p class="section-desc">Simpan contoh response untuk dianalisis dan dibandingkan.</p></div>
+      </div>
+      <div class="card">
+        <div class="form-grid">
+          <div><label for="jsonTitle">Judul response</label><input class="field" id="jsonTitle" placeholder="Contoh: Response peserta KAL P1"></div>
+          <div><label for="jsonEndpoint">Endpoint terkait</label><input class="field" id="jsonEndpoint" placeholder="/api/quiz/peserta/..."></div>
+        </div>
+        <div style="margin-top:12px"><label for="jsonBody">Response body</label><textarea id="jsonBody" style="min-height:220px" placeholder='Tempel response JSON di sini…'></textarea></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn primary" onclick="addResponse()">＋ Simpan response</button>
+          <button class="btn" onclick="formatJson()">Format JSON</button>
+        </div>
+      </div>
+      <div id="responseList" style="display:grid;gap:12px;margin-top:14px"></div>
+    </section>
+
+    <section id="behavior">
+      <div class="section-head">
+        <div><div class="eyebrow">04 / UI behavior</div><h2>Status & perilaku</h2><p class="section-desc">Catat arti status dan aturan penentuannya berdasarkan hasil pengamatan.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Status</th><th>Makna sementara</th><th>Catatan verifikasi</th></tr></thead>
+          <tbody>
+            <tr><td><span class="state ok">Berpartisipasi</span></td><td>Mahasiswa terdeteksi telah berpartisipasi pada aktivitas/pertemuan.</td><td>Pastikan aturan sumber data dan ambang partisipasi.</td></tr>
+            <tr><td><span class="state wait">Belum Mulai</span></td><td>Aktivitas belum dimulai atau belum tersedia untuk dikerjakan.</td><td>Bedakan aktivitas belum dibuka dari mahasiswa belum mengerjakan.</td></tr>
+            <tr><td><span class="state unknown">Belum Teridentifikasi</span></td><td>Data belum cukup untuk menentukan status partisipasi.</td><td>Periksa dukungan endpoint, snapshot, dan pemetaan peserta.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid" style="margin-top:14px">
+        <div class="card"><span class="tag">PERBANDINGAN A</span><h3>Mata kuliah selain Kalkulus</h3><p>Dokumentasikan mengapa tampilan hanya berupa kotak ringkasan status per pertemuan.</p></div>
+        <div class="card"><span class="tag">PERBANDINGAN B</span><h3>Kalkulus (KAL)</h3><p>Dokumentasikan mengapa tersedia tabel daftar nomor absen mahasiswa beserta statusnya.</p></div>
+      </div>
+    </section>
+
+    <section id="notes">
+      <div class="section-head">
+        <div><div class="eyebrow">05 / Investigation log</div><h2>Catatan analisis</h2><p class="section-desc">Tuliskan temuan, dugaan, dan pertanyaan yang perlu diperiksa.</p></div>
+      </div>
+      <div class="card">
+        <label for="analysisNotes">Catatan proyek</label>
+        <textarea id="analysisNotes" style="min-height:220px" placeholder="Contoh:
+- KAL menampilkan tabel mahasiswa.
+- Mata kuliah lain hanya menampilkan ringkasan status.
+- Perlu dibandingkan struktur response endpoint peserta.
+- Perlu dipastikan apakah perbedaan berasal dari tipe aktivitas atau dukungan collector."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn primary" onclick="saveNotes()">Simpan catatan di browser</button>
+          <button class="btn" onclick="downloadData()">Ekspor seluruh dokumentasi</button>
+        </div>
+        <p class="section-desc" style="margin-top:10px">Catatan tersimpan di penyimpanan browser perangkat ini. Ekspor JSON secara berkala sebagai cadangan.</p>
+      </div>
+    </section>
+
+    <footer>GRID KELAS · MENTARI DOCUMENTATION · Dokumen kerja untuk analisis integrasi, bukan bagian dari aplikasi produksi.</footer>
+  </main>
+</div>
+<div class="modal" id="imageModal" onclick="this.classList.remove('open')"><img id="modalImage" alt="Screenshot diperbesar"></div>
+
+<script>
+  const state = { images: [], endpoints: [], responses: [], notes: "" };
+  const $ = id => document.getElementById(id);
+
+  function refreshStats() {
+    $("countImages").textContent = state.images.length;
+    $("countEndpoints").textContent = state.endpoints.length;
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  $("imageInput").addEventListener("change", event => {
+    [...event.target.files].forEach(file => {
+      if (!file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.images.push({ title: file.name.replace(/\.[^.]+$/, ""), filename: file.name, src: reader.result });
+        renderImages();
+      };
+      reader.readAsDataURL(file);
+    });
+    event.target.value = "";
+  });
+
+  function renderImages() {
+    const grid = $("imageGrid");
+    grid.innerHTML = "";
+    state.images.forEach((item, index) => {
+      const card = document.createElement("article");
+      card.className = "card image-card";
+      card.dataset.title = item.title.toLowerCase();
+      card.innerHTML = `<div class="image-frame"><img src="${item.src}" alt="${escapeHtml(item.title)}" loading="lazy"></div>
+        <div class="image-meta"><small>${escapeHtml(item.filename)}</small><button type="button">Hapus</button></div>
+        <label style="margin:10px 3px 4px">Judul screenshot</label><input class="field" value="${escapeHtml(item.title)}">`;
+      card.querySelector("img").addEventListener("click", () => {
+        $("modalImage").src = item.src; $("imageModal").classList.add("open");
+      });
+      card.querySelector("button").addEventListener("click", () => { state.images.splice(index,1); renderImages(); });
+      card.querySelector("input").addEventListener("change", e => { item.title = e.target.value; card.dataset.title = item.title.toLowerCase(); });
+      grid.appendChild(card);
+    });
+    refreshStats();
+  }
+  $("imageSearch").addEventListener("input", e => {
+    const q = e.target.value.toLowerCase();
+    [...$("imageGrid").children].forEach(card => card.style.display = (card.dataset.title || "").includes(q) ? "" : "none");
+  });
+
+  function addEndpoint() {
+    const method = $("epMethod").value, name = $("epName").value.trim(), url = $("epUrl").value.trim(), notes = $("epNotes").value.trim();
+    if (!name || !url) return alert("Isi nama endpoint dan Request URL terlebih dahulu.");
+    state.endpoints.push({method,name,url,notes});
+    $("epName").value = $("epUrl").value = $("epNotes").value = "";
+    renderEndpoints();
+  }
+  function renderEndpoints() {
+    $("endpointList").innerHTML = state.endpoints.map((ep,i) => `<article class="card endpoint">
+      <span class="method ${ep.method==='POST'?'post':ep.method==='PUT'?'put':''}">${escapeHtml(ep.method)}</span>
+      <div><h3>${escapeHtml(ep.name)}</h3><p style="overflow-wrap:anywhere;color:#9fc2ff">${escapeHtml(ep.url)}</p>
+      <p style="margin-top:8px">${escapeHtml(ep.notes || "Belum ada catatan.")}</p>
+      <button class="btn" style="margin-top:12px" onclick="removeEndpoint(${i})">Hapus</button></div></article>`).join("");
+    refreshStats();
+  }
+  function removeEndpoint(i) { state.endpoints.splice(i,1); renderEndpoints(); }
+
+  function formatJson() {
+    try { $("jsonBody").value = JSON.stringify(JSON.parse($("jsonBody").value), null, 2); }
+    catch { alert("JSON belum valid. Periksa kembali format response."); }
+  }
+  function addResponse() {
+    const title = $("jsonTitle").value.trim(), endpoint = $("jsonEndpoint").value.trim(), body = $("jsonBody").value.trim();
+    if (!title || !body) return alert("Isi judul dan response JSON terlebih dahulu.");
+    try { JSON.parse(body); } catch { return alert("Response bukan JSON valid. Periksa atau gunakan tombol Format JSON."); }
+    state.responses.push({title,endpoint,body});
+    $("jsonTitle").value = $("jsonEndpoint").value = $("jsonBody").value = "";
+    renderResponses();
+  }
+  function renderResponses() {
+    $("responseList").innerHTML = state.responses.map((item,i) => `<article class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.endpoint || "Endpoint belum ditentukan")}</p></div><button class="btn" onclick="removeResponse(${i})">Hapus</button></div>
+      <pre style="margin-top:12px">${escapeHtml(item.body)}</pre></article>`).join("");
+  }
+  function removeResponse(i) { state.responses.splice(i,1); renderResponses(); }
+  function saveNotes() {
+    state.notes = $("analysisNotes").value;
+    try { localStorage.setItem("gk-mentari-doc-notes", state.notes); alert("Catatan tersimpan di browser ini."); }
+    catch { alert("Browser tidak mengizinkan penyimpanan lokal. Gunakan Ekspor data JSON."); }
+  }
+  function downloadData() {
+    state.notes = $("analysisNotes").value;
+    const payload = { project:"Grid Kelas - Mentari Documentation", semester:"20261", exportedAt:new Date().toISOString(),
+      images:state.images.map(({title,filename,src})=>({title,filename,src})), endpoints:state.endpoints, responses:state.responses, notes:state.notes };
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href=url; a.download="mentari-documentation-data.json"; a.click(); URL.revokeObjectURL(url);
+  }
+  function editImageTitle(button) {
+    const card = button.closest(".image-card");
+    const next = prompt("Masukkan judul screenshot:", card.dataset.title || "");
+    if (next !== null) { card.dataset.title = next.toLowerCase(); button.closest(".image-meta").querySelector("small").textContent = next; }
+  }
+  try { $("analysisNotes").value = localStorage.getItem("gk-mentari-doc-notes") || ""; } catch {}
+</script>
+</body>
+</html>
